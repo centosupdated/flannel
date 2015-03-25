@@ -9,7 +9,7 @@
 
 Name:           flannel 
 Version:        0.2.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -20,6 +20,9 @@ Source2:        flanneld.service
 Source3:        flannel-docker.conf
 Source4:        mk-docker-opts.sh
 ExclusiveArch:  %{ix86} x86_64 %{arm}
+
+Patch0:         flannel-vxlan-create-retry.patch
+Patch1:         flannel-Clarify-the-logging-when-VXLAN-interface-creation-fa.patch
 
 BuildRequires:      golang >= 1.2.7
 BuildRequires:      pkgconfig(systemd)
@@ -35,6 +38,8 @@ that need to communicate with one another.
 
 %prep
 %setup -q -n %{repo}-%{version}
+%patch0 -p1
+%patch1 -p1
 
 %build
 ./build
@@ -66,6 +71,13 @@ install -D -p -m 755 %{SOURCE4} %{buildroot}%{_libexecdir}/flannel/mk-docker-opt
 %config(noreplace) %{_sysconfdir}/sysconfig/flanneld
 
 %changelog
+* Sun Mar 08 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-7
+- flanneld fails to start on boot
+  resolves: #1184579
+
+* Thu Mar 5 2015 Eric Paris <eparis@redhat.com>
+- remove {} around FLANNEL_OPTIONS so you can use more than 1
+
 * Fri Jan 30 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-6
 - remove devel subpackage
 
