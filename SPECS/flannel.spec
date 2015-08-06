@@ -9,7 +9,7 @@
 
 Name:           flannel 
 Version:        0.2.0
-Release:        7%{?dist}
+Release:        10%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -71,6 +71,17 @@ install -D -p -m 755 %{SOURCE4} %{buildroot}%{_libexecdir}/flannel/mk-docker-opt
 %config(noreplace) %{_sysconfdir}/sysconfig/flanneld
 
 %changelog
+* Mon Jul 20 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-10
+- Revert changes not for AH 7.1.4
+- Change etcd port from 4001 to 2379
+  resolves: #1244626
+
+* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-9
+- Change flannel prefix from /coreos.com/network to /atomic.io/network
+
+* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-8
+- Add After=etcd.service to flanneld.service
+
 * Sun Mar 08 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-7
 - flanneld fails to start on boot
   resolves: #1184579
