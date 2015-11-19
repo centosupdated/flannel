@@ -1,30 +1,57 @@
+%global with_devel 0
+%global with_bundled 1
+%global with_debug 0
+%global with_check 0
+
 %global debug_package   %{nil}
 %global provider        github
 %global provider_tld    com
 %global project         coreos
 %global repo            flannel
 %global import_path     %{provider}.%{provider_tld}/%{project}/%{repo}
-%global commit          52c3c4fb51109fdbb09a0d002ac35606f4a773ae
+%global commit          29ffccc484cd46b6bc2d5a5b9d23e3e2f3f2851c
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
+%global devel_main      flannel-devel
+
 Name:           flannel 
-Version:        0.2.0
-Release:        10%{?dist}
+Version:        0.5.3
+Release:        8%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
-#Source0:        https://%{import_path}/archive/%{commit}/%{repo}-%{shortcommit}.tar.gz
-Source0:        https://%{import_path}/archive/v%{version}.tar.gz
+Source0:        https://%{import_path}/archive/%{commit}/%{repo}-%{shortcommit}.tar.gz
+#Source0:        https://%{import_path}/archive/v%{version}.tar.gz
 Source1:        flanneld.sysconf
 Source2:        flanneld.service
 Source3:        flannel-docker.conf
-Source4:        mk-docker-opts.sh
+Source4:        flannel-tmpfiles.conf
+
+Patch0:         change-4001-to-2379-in-help-and-README.patch
+Patch1:         change-coreos.com-network-to-atomic.io-network-in-he.patch
+Patch2:         Notify-systemd-service-when-server-is-ready-to-liste.patch
+
 ExclusiveArch:  %{ix86} x86_64 %{arm}
 
-Patch0:         flannel-vxlan-create-retry.patch
-Patch1:         flannel-Clarify-the-logging-when-VXLAN-interface-creation-fa.patch
-
 BuildRequires:      golang >= 1.2.7
+%if ! 0%{?with_bundled}
+BuildRequires:      golang(code.google.com/p/goauth2/compute/serviceaccount)
+BuildRequires:      golang(code.google.com/p/google-api-go-client/compute/v1)
+BuildRequires:      golang(code.google.com/p/google-api-go-client/googleapi)
+BuildRequires:      golang(github.com/coreos/etcd/client)
+BuildRequires:      golang(github.com/coreos/etcd/pkg/transport)
+BuildRequires:      golang(github.com/coreos/go-iptables/iptables)
+BuildRequires:      golang(github.com/coreos/go-systemd/activation)
+BuildRequires:      golang(github.com/coreos/go-systemd/daemon) >= 2-2
+BuildRequires:      golang(github.com/coreos/pkg/flagutil)
+BuildRequires:      golang(github.com/golang/glog)
+BuildRequires:      golang(github.com/gorilla/mux)
+BuildRequires:      golang(github.com/mitchellh/goamz/aws)
+BuildRequires:      golang(github.com/mitchellh/goamz/ec2)
+BuildRequires:      golang(github.com/vishvananda/netlink)
+BuildRequires:      golang(github.com/vishvananda/netlink/nl)
+BuildRequires:      golang(golang.org/x/net/context)
+%endif
 BuildRequires:      pkgconfig(systemd)
 Requires:           systemd
 Requires(post):     systemd
@@ -36,13 +63,95 @@ Flannel is an etcd driven address management agent. Most commonly it is used to
 manage the ip addresses of overlay networks between systems running containers
 that need to communicate with one another.
 
+%if 0%{?with_devel}
+%package devel
+Summary:  %{summary}
+BuildRequires: golang >= 1.2.7
+
+BuildRequires: golang(code.google.com/p/goauth2/compute/serviceaccount)
+BuildRequires: golang(code.google.com/p/google-api-go-client/compute/v1)
+BuildRequires: golang(code.google.com/p/google-api-go-client/googleapi)
+BuildRequires: golang(github.com/coreos/etcd/client)
+BuildRequires: golang(github.com/coreos/etcd/pkg/transport)
+BuildRequires: golang(github.com/coreos/go-iptables/iptables)
+BuildRequires: golang(github.com/coreos/go-systemd/activation)
+BuildRequires: golang(github.com/golang/glog)
+BuildRequires: golang(github.com/gorilla/mux)
+BuildRequires: golang(github.com/mitchellh/goamz/aws)
+BuildRequires: golang(github.com/mitchellh/goamz/ec2)
+BuildRequires: golang(github.com/vishvananda/netlink)
+BuildRequires: golang(github.com/vishvananda/netlink/nl)
+BuildRequires: golang(golang.org/x/net/context)
+
+Requires: golang(code.google.com/p/goauth2/compute/serviceaccount)
+Requires: golang(code.google.com/p/google-api-go-client/compute/v1)
+Requires: golang(code.google.com/p/google-api-go-client/googleapi)
+Requires: golang(github.com/coreos/etcd/client)
+Requires: golang(github.com/coreos/etcd/pkg/transport)
+Requires: golang(github.com/coreos/go-iptables/iptables)
+Requires: golang(github.com/coreos/go-systemd/activation)
+Requires: golang(github.com/golang/glog)
+Requires: golang(github.com/gorilla/mux)
+Requires: golang(github.com/mitchellh/goamz/aws)
+Requires: golang(github.com/mitchellh/goamz/ec2)
+Requires: golang(github.com/vishvananda/netlink)
+Requires: golang(github.com/vishvananda/netlink/nl)
+Requires: golang(golang.org/x/net/context)
+
+Provides: golang(%{import_path}/backend) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/alloc) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/awsvpc) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/gce) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/hostgw) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/udp) = %{version}-%{release}
+Provides: golang(%{import_path}/backend/vxlan) = %{version}-%{release}
+Provides: golang(%{import_path}/network) = %{version}-%{release}
+Provides: golang(%{import_path}/pkg/ip) = %{version}-%{release}
+Provides: golang(%{import_path}/remote) = %{version}-%{release}
+Provides: golang(%{import_path}/subnet) = %{version}-%{release}
+
+%description devel
+Flannel is an etcd driven address management agent. Most commonly it is used to
+manage the ip addresses of overlay networks between systems running containers
+that need to communicate with one another.
+
+This package contains library source intended for
+building other packages which use %{project}/%{repo}.
+%endif
+
 %prep
-%setup -q -n %{repo}-%{version}
+%setup -q -n %{repo}-%{commit}
 %patch0 -p1
 %patch1 -p1
+%patch2 -p1
+
+%if ! 0%{?with_bundled}
+find . -name "*.go" \
+       -print |\
+              xargs sed -i 's/github.com\/coreos\/flannel\/Godeps\/_workspace\/src\///g'
+%endif
 
 %build
+%if ! 0%{?with_bundled}
+rm -rf Godeps
+mkdir _build
+pushd _build
+  mkdir -p src/github.com/coreos
+  ln -s $(dirs +1 -l) src/github.com/coreos/flannel
+popd
+
+%if 0%{?with_debug}
+function gobuild { go build -a -ldflags "-B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \n')" -v -x "$@"; }
+%else
+function gobuild { go build -a -v -x "$@"; }
+%endif
+
+mkdir bin
+export GOPATH=${PWD}/_build:%{gopath}
+gobuild -o bin/flanneld .
+%else
 ./build
+%endif
 
 %install
 # package with binary
@@ -50,7 +159,25 @@ install -D -p -m 755 bin/flanneld %{buildroot}%{_bindir}/flanneld
 install -D -p -m 644 %{SOURCE1} %{buildroot}/etc/sysconfig/flanneld
 install -D -p -m 644 %{SOURCE2} %{buildroot}%{_unitdir}/flanneld.service
 install -D -p -m 644 %{SOURCE3} %{buildroot}%{_unitdir}/docker.service.d/flannel.conf
-install -D -p -m 755 %{SOURCE4} %{buildroot}%{_libexecdir}/flannel/mk-docker-opts.sh
+install -D -p -m 755 dist/mk-docker-opts.sh %{buildroot}%{_libexecdir}/flannel/mk-docker-opts.sh
+install -D -p -m 0755 %{SOURCE4} %{buildroot}%{_tmpfilesdir}/%{name}.conf
+
+mkdir -p %{buildroot}/run
+install -d -m 0755 %{buildroot}/run/%{name}/
+
+%if 0%{?with_devel}
+# devel package
+install -d -p %{buildroot}/%{gopath}/src/%{import_path}/
+cp -pav {backend,pkg,subnet} %{buildroot}/%{gopath}/src/%{import_path}/
+%endif
+
+%check
+%if 0%{?with_check}
+export GOPATH=${PWD}/_build:%{gopath}
+go test %{import_path}/pkg/ip
+#go test %{import_path}/remote
+go test %{import_path}/subnet
+%endif
 
 %post
 %systemd_post flanneld.service
@@ -69,28 +196,91 @@ install -D -p -m 755 %{SOURCE4} %{buildroot}%{_libexecdir}/flannel/mk-docker-opt
 %{_unitdir}/docker.service.d/flannel.conf
 %{_libexecdir}/flannel/mk-docker-opts.sh
 %config(noreplace) %{_sysconfdir}/sysconfig/flanneld
+%dir /run/%{name}/
+%{_tmpfilesdir}/%{name}.conf
+
+%if 0%{?with_devel}
+%files devel
+%doc CONTRIBUTING.md  LICENSE MAINTAINERS README.md  DCO NOTICE
+%dir %{gopath}/src/%{provider}.%{provider_tld}/%{project}
+%dir %{gopath}/src/%{import_path}/
+%{gopath}/src/%{import_path}/
+%endif
 
 %changelog
-* Mon Jul 20 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-10
-- Revert changes not for AH 7.1.4
-- Change etcd port from 4001 to 2379
-  resolves: #1244626
+* Fri Oct 30 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-8
+- Add After=network-online.target and Wants=network-online.target
+  to actively wait for network to get on
+  resolves: #1275837
 
-* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-9
+* Fri Oct 30 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-7
+- Add Restart=on-failure to flanned.service file
+
+* Thu Oct 08 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-6
+- Make flannel start after the network is ready
+  resolves: #1269291
+
+* Wed Sep 23 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-5
+- Flannel now owns /run/flannel directory
+
+* Wed Sep 23 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-4
+- Send systemd notification when -listen is used
+- Create /run/flannel directory for mk-docker-opts.sh
+
+* Thu Sep 17 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-3
+- Change coreos.com/network to atomic.io/network in help and docs
+  related: #1261756
+
+* Thu Sep 10 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-2
+- Change 4001 port in flannel --help and README.md as well
+  resolves: #1261756
+
+* Mon Aug 31 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-1
+- Update to 0.5.3
+  resolves: #1258876
+
+* Tue Jul 21 2015 jchaloup <jchaloup@redhat.com> - 0.5.1-3
+- Change etcd port from 4001 to 2379
+- Polish spec file
+
+* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.5.1-2
 - Change flannel prefix from /coreos.com/network to /atomic.io/network
 
-* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-8
+* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.5.1-1
+- Update to 0.5.1
+
+* Fri Jul 10 2015 jchaloup <jchaloup@redhat.com> - 0.5.0-3
 - Add After=etcd.service to flanneld.service
 
-* Sun Mar 08 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-7
-- flanneld fails to start on boot
-  resolves: #1184579
+* Fri Jun 26 2015 jchaloup <jchaloup@redhat.com> - 0.5.0-2
+- Add missing Requires: golang(github.com/gorilla/mux) to devel subpackage
 
-* Thu Mar 5 2015 Eric Paris <eparis@redhat.com>
-- remove {} around FLANNEL_OPTIONS so you can use more than 1
+* Fri Jun 26 2015 jchaloup <jchaloup@redhat.com> - 0.5.0-1
+- Update to 0.5.0
 
-* Fri Jan 30 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-6
-- remove devel subpackage
+* Wed Jun 17 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.4.1-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_23_Mass_Rebuild
+
+* Fri May 22 2015 jchaloup <jchaloup@redhat.com> - 0.4.1-2
+- Bump to upstream 9180d9a37e2ae6d7fceabea51c6416767c6b50f6
+  related: #1223445
+
+* Wed May 20 2015 jchaloup <jchaloup@redhat.com> - 0.4.1-1
+- Bump to upstream 4ab27ddd3e87eb2daf152513c0b1dc22879393a8
+  resolves: #1223445
+
+* Fri Apr 10 2015 Eric Paris <eparis@redhat.com> - 0.3.1-1
+- Bump to version 0.3.1
+
+* Tue Apr 7 2015 Eric Paris <eparis@redhat.com> - 0.3.0-1
+- Bump to version 0.3.0
+
+* Mon Mar 30 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-7
+- Add debug info
+  related: #1165688
+
+* Fri Feb 20 2015 jchaloup <jchaloup@redhat.com> - 0.2.0-6
+- Update [Build]Requires for go-etcd package
 
 * Wed Jan 21 2015 Eric Paris <eparis@redhat.com> - 0.2.0-5
 - Add generator more like upstream wants to use, use ExecStartPost
