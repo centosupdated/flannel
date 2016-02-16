@@ -1,9 +1,14 @@
 %global with_devel 0
 %global with_bundled 1
-%global with_debug 0
+%global with_debug 1
 %global with_check 0
 
+%if 0%{?with_debug}
+# https://bugzilla.redhat.com/show_bug.cgi?id=995136#c12
+%global _dwz_low_mem_die_limit 0
+%else
 %global debug_package   %{nil}
+%endif
 %global provider        github
 %global provider_tld    com
 %global project         coreos
@@ -16,7 +21,7 @@
 
 Name:           flannel 
 Version:        0.5.3
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -30,6 +35,7 @@ Source4:        flannel-tmpfiles.conf
 Patch0:         change-4001-to-2379-in-help-and-README.patch
 Patch1:         change-coreos.com-network-to-atomic.io-network-in-he.patch
 Patch2:         Notify-systemd-service-when-server-is-ready-to-liste.patch
+Patch3:         internal-to-inteernal.patch
 
 ExclusiveArch:  %{ix86} x86_64 %{arm}
 
@@ -124,6 +130,7 @@ building other packages which use %{project}/%{repo}.
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
 
 %if ! 0%{?with_bundled}
 find . -name "*.go" \
@@ -132,26 +139,18 @@ find . -name "*.go" \
 %endif
 
 %build
+mkdir -p src/github.com/coreos
+ln -s ../../../ src/github.com/coreos/flannel
+
 %if ! 0%{?with_bundled}
-rm -rf Godeps
-mkdir _build
-pushd _build
-  mkdir -p src/github.com/coreos
-  ln -s $(dirs +1 -l) src/github.com/coreos/flannel
-popd
+export GOPATH=$(pwd):%{gopath}
+%else
+export GOPATH=$(pwd):%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace
+%endif
 
-%if 0%{?with_debug}
 function gobuild { go build -a -ldflags "-B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \n')" -v -x "$@"; }
-%else
-function gobuild { go build -a -v -x "$@"; }
-%endif
 
-mkdir bin
-export GOPATH=${PWD}/_build:%{gopath}
 gobuild -o bin/flanneld .
-%else
-./build
-%endif
 
 %install
 # package with binary
@@ -208,6 +207,10 @@ go test %{import_path}/subnet
 %endif
 
 %changelog
+* Thu Jan 14 2016 jchaloup <jchaloup@redhat.com> - 0.5.3-9
+- Build with debug-info support
+  resolves: #1298728
+
 * Fri Oct 30 2015 jchaloup <jchaloup@redhat.com> - 0.5.3-8
 - Add After=network-online.target and Wants=network-online.target
   to actively wait for network to get on
