@@ -14,14 +14,14 @@
 %global project         coreos
 %global repo            flannel
 %global import_path     %{provider}.%{provider_tld}/%{project}/%{repo}
-%global commit          29ffccc484cd46b6bc2d5a5b9d23e3e2f3f2851c
+%global commit          cb8284fb60737793596dd2fc98d9608d3d0d66f0
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
 %global devel_main      flannel-devel
 
 Name:           flannel 
-Version:        0.5.3
-Release:        9%{?dist}
+Version:        0.5.5
+Release:        1%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -34,7 +34,6 @@ Source4:        flannel-tmpfiles.conf
 
 Patch0:         change-4001-to-2379-in-help-and-README.patch
 Patch1:         change-coreos.com-network-to-atomic.io-network-in-he.patch
-Patch2:         Notify-systemd-service-when-server-is-ready-to-liste.patch
 Patch3:         internal-to-inteernal.patch
 
 ExclusiveArch:  %{ix86} x86_64 %{arm}
@@ -129,7 +128,6 @@ building other packages which use %{project}/%{repo}.
 %setup -q -n %{repo}-%{commit}
 %patch0 -p1
 %patch1 -p1
-%patch2 -p1
 %patch3 -p1
 
 %if ! 0%{?with_bundled}
@@ -194,6 +192,7 @@ go test %{import_path}/subnet
 %{_unitdir}/flanneld.service
 %{_unitdir}/docker.service.d/flannel.conf
 %{_libexecdir}/flannel/mk-docker-opts.sh
+%dir %{_libexecdir}/flannel
 %config(noreplace) %{_sysconfdir}/sysconfig/flanneld
 %dir /run/%{name}/
 %{_tmpfilesdir}/%{name}.conf
@@ -207,6 +206,15 @@ go test %{import_path}/subnet
 %endif
 
 %changelog
+* Wed Sep 07 2016 jchaloup <jchaloup@redhat.com> - 0.5.5-1
+- Update to flannel v5.5.0
+  resolves: #1373915
+
+* Wed Jun 29 2016 jchaloup <jchaloup@redhat.com> - 0.5.3-10
+- Own /usr/libexec/flannel directory
+- make envs in service and config file canonical
+  resolves: #1341223
+
 * Thu Jan 14 2016 jchaloup <jchaloup@redhat.com> - 0.5.3-9
 - Build with debug-info support
   resolves: #1298728
