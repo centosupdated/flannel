@@ -14,14 +14,14 @@
 %global project         coreos
 %global repo            flannel
 %global import_path     %{provider}.%{provider_tld}/%{project}/%{repo}
-%global commit          cb8284fb60737793596dd2fc98d9608d3d0d66f0
+%global commit          d9560b051b0abe92048ae5c72b5fbd71ba7b8f17
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
 %global devel_main      flannel-devel
 
 Name:           flannel 
-Version:        0.5.5
-Release:        2%{?dist}
+Version:        0.7.0
+Release:        1%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -35,7 +35,6 @@ Source5:        flanneld-start
 
 Patch0:         change-4001-to-2379-in-help-and-README.patch
 Patch1:         change-coreos.com-network-to-atomic.io-network-in-he.patch
-Patch3:         internal-to-inteernal.patch
 
 ExclusiveArch:  %{ix86} x86_64 %{arm}
 
@@ -129,7 +128,6 @@ building other packages which use %{project}/%{repo}.
 %setup -q -n %{repo}-%{commit}
 %patch0 -p1
 %patch1 -p1
-%patch3 -p1
 
 %if ! 0%{?with_bundled}
 find . -name "*.go" \
@@ -147,9 +145,13 @@ export GOPATH=$(pwd):%{gopath}
 export GOPATH=$(pwd):%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace
 %endif
 
-function gobuild { go build -a -ldflags "-B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \n')" -v -x "$@"; }
+%if ! 0%{?gobuild:1}
+%define gobuild(o:) go build -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n')" -a -v -x %{?**};
+%endif
 
-gobuild -o bin/flanneld .
+export LDFLAGS="-X github.com/coreos/flannel/version.Version=%{version}"
+
+%gobuild -o bin/flanneld %{import_path}
 
 %install
 # package with binary
@@ -209,6 +211,10 @@ go test %{import_path}/subnet
 %endif
 
 %changelog
+* Mon Feb 06 2017 Jan Chaloupka <jchaloup@redhat.com> - 0.7.0-1
+- Update to flannel v0.7.0
+  resolves: #1419750
+
 * Tue Dec 13 2016 Jan Chaloupka <jchaloup@redhat.com> - 0.5.5-2
 - Use non-canonicalized etcd endpoints and prefix if canonicalized are not set
   resolves: #1341223
