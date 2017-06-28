@@ -14,13 +14,13 @@
 %global project         coreos
 %global repo            flannel
 %global import_path     %{provider}.%{provider_tld}/%{project}/%{repo}
-%global commit          d9560b051b0abe92048ae5c72b5fbd71ba7b8f17
+%global commit          683c6e9eb06d0f49c43eef9ecbb777a3adaeda88
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
 %global devel_main      flannel-devel
 
 Name:           flannel 
-Version:        0.7.0
+Version:        0.7.1
 Release:        1%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
@@ -35,8 +35,6 @@ Source5:        flanneld-start
 
 Patch0:         change-4001-to-2379-in-help-and-README.patch
 Patch1:         change-coreos.com-network-to-atomic.io-network-in-he.patch
-
-ExclusiveArch:  %{ix86} x86_64 %{arm}
 
 BuildRequires:      golang >= 1.2.7
 %if ! 0%{?with_bundled}
@@ -211,6 +209,10 @@ go test %{import_path}/subnet
 %endif
 
 %changelog
+* Wed May 31 2017 Jan Chaloupka <jchaloup@redhat.com> - 0.7.1-1
+- Update to flannel v0.7.1
+  resolves: #1457094
+
 * Mon Feb 06 2017 Jan Chaloupka <jchaloup@redhat.com> - 0.7.0-1
 - Update to flannel v0.7.0
   resolves: #1419750
