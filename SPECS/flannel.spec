@@ -21,7 +21,7 @@
 
 Name:           flannel 
 Version:        0.7.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Etcd address management agent for overlay networks
 License:        ASL 2.0 
 URL:            https://%{import_path}
@@ -209,6 +209,9 @@ go test %{import_path}/subnet
 %endif
 
 %changelog
+* Tue Jun 06 2017 Jan Chaloupka <jchaloup@redhat.com> - 0.7.1-2
+- Bump and build for secondary architectures
+
 * Wed May 31 2017 Jan Chaloupka <jchaloup@redhat.com> - 0.7.1-1
 - Update to flannel v0.7.1
   resolves: #1457094
