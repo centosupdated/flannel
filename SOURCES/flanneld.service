@@ -16,4 +16,4 @@ Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
-RequiredBy=docker.service
+WantedBy=docker.service
